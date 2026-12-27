@@ -110,6 +110,15 @@ function init()
       end
       if not Engine_Exists then
         Needs_Restart=true
+        -- the download is built for the norns (32-bit ARM): anywhere else it would stop
+        -- SuperCollider from starting ("wrong ELF class"). there it comes as a package
+        -- (Arch: supercollider-portedplugins)
+        if util.os_capture("uname -m")~="armv7l" then
+          print("[amenbreak] needs PortedPlugins (AnalogTape): install them as a package, e.g. supercollider-portedplugins")
+          Restart_Message=UI.Message.new{"needs PortedPlugins:","install the package","supercollider-portedplugins"}
+          redraw()
+          do return end
+        end
         Restart_Message=UI.Message.new{"installing tapedeck..."}
         redraw()
         clock.sleep(1)

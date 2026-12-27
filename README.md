@@ -73,5 +73,21 @@ install with
 ;install https://github.com/schollz/amenbreak
 ```
 
+### Arch Linux (norns-ease)
+
+amenbreak also runs on a PC with [norns-ease](https://github.com/hjanetzek/norns-ease), norns' Linux port. The helpers that come with the script are built for the norns' Raspberry Pi (ARM), so install them as packages instead (from the AUR):
+
+```
+yay -S lua53-cjson supercollider-portedplugins audiowaveform
+```
+
+- `lua53-cjson`: JSON for norns' Lua 5.3 (the script's `lib/cjson.so` is ARM)
+- `supercollider-portedplugins`: AnalogTape and AnalogVintageDistortion for the engine; the script finds them in the system's SuperCollider extensions and doesn't try to install them itself
+- `audiowaveform`: draws the waveforms on the screen
+
+Restart norns after installing them, so SuperCollider loads the plugins. Then put the script into `dust/code/amenbreak` of your norns home (e.g. `git clone` it there). On its first start it downloads the amen breaks and their data (about 140 MB, into `dust/audio/amenbreak` and `dust/data/amenbreak`); load it again when it says so.
+
+With the [grid_labels](https://github.com/hjanetzek/norns-ease/tree/main/mods/grid_labels) mod enabled, a host that shows the grid (e.g. ease-mpe or zynthian) names every key and its group.
+
 https://github.com/schollz/amenbreak
 

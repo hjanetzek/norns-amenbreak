@@ -93,9 +93,9 @@ Engine_AmenBreak1 : CroneEngine {
 
         oscs.put("position",OSCFunc({ |msg| 
             last_position_seconds = msg[3].asFloat;
-            NetAddr("127.0.0.1", 10111).sendMsg("progress",msg[3],msg[3]); 
+            NetAddr("127.0.0.1", 10111).sendMsg("/progress",msg[3],msg[3]); 
         }, '/position'));
-        oscs.put("lfos",OSCFunc({ |msg| NetAddr("127.0.0.1", 10111).sendMsg("lfos",msg[3],msg[4]); }, '/lfos'));
+        oscs.put("lfos",OSCFunc({ |msg| NetAddr("127.0.0.1", 10111).sendMsg("/lfos",msg[3],msg[4]); }, '/lfos'));
         
         SynthDef("rise",{|out,duration=1,min=0.1,max=1|
             Out.kr(out,EnvGen.kr(Env.new([min,max],[duration],\exponential),doneAction:2));
@@ -1007,7 +1007,7 @@ Engine_AmenBreak1 : CroneEngine {
                 ], syns.at("main"), \addBefore).onFree({
                     if (loop<1,{
                         ["[loop]",filename,"freed"].postln;
-                        NetAddr("127.0.0.1", 10111).sendMsg("loopdone",filename,filename);
+                        NetAddr("127.0.0.1", 10111).sendMsg("/loopdone",filename,filename);
                     });
                 });
                 syns.at(filename).add(syn);

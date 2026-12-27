@@ -232,6 +232,9 @@ function init()
     {id="send_delay",name="delay send",min=0,max=1,exp=false,hide=true,div=0.01,default=0.0,response=1,formatter=function(param) return string.format("%2.0f%%",param:get()*100) end},
     {id="allowstretch",name="allow stretch",min=0,max=1,exp=false,div=1,default=1,response=1,formatter=function(param) return param:get()==1 and "yes" or "no" end},
     {id="resetevery",name="reset every",min=0,max=64,exp=false,div=1,default=32,response=1,formatter=function(param) return param:get()==0 and "off" or string.format("%d beats",param:get()) end},
+    -- how often a slice is replaced by a glitch (fm) or a bass hit instead (0: never)
+    {id="glitch",name="glitch",min=0,max=100,exp=false,div=1,default=0,formatter=function(param) return string.format("%d%%",param:get()) end},
+    {id="basshits",name="bass hits",min=0,max=100,exp=false,div=1,default=0,formatter=function(param) return string.format("%d%%",param:get()) end},
   }
   tighter_gate=1
   tighter_release=5
@@ -253,6 +256,10 @@ function init()
     elseif pram.id=="hpf" then
       params:set_action(pram.id,function(x)
         engine.filterhpf_set(musicutil.note_num_to_freq(x),clock.get_beat_sec()*math.random(1,4))
+      end)
+    elseif pram.id=="glitch" or pram.id=="basshits" then
+      params:set_action(pram.id,function(x)
+        engine.glitch_set(params:get("glitch"),params:get("basshits"))
       end)
     elseif pram.id=="tighter" then
       params:set_action(pram.id,function(x)

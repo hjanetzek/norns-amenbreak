@@ -14,6 +14,7 @@ Engine_AmenBreak1 : CroneEngine {
     var in_infinite;
     var last_position_seconds;
     var luaAddr; // the script's matron
+    var glitchProb=0, bassProb=0; // % of slices replaced by a glitch, by a bass hit (glitch_set)
     // AmenBreak1 ^
 
     *new { arg context, doneCallback;
@@ -484,6 +485,11 @@ Engine_AmenBreak1 : CroneEngine {
             this.synthChange(id,k,v);
         });
 
+        this.addCommand("glitch_set","ff", { arg msg;
+            glitchProb=msg[1];
+            bassProb=msg[2];
+        });
+
         this.addCommand("filter_set","ff", { arg msg;
             var val=msg[1];
             var slew=msg[2];
@@ -557,7 +563,7 @@ Engine_AmenBreak1 : CroneEngine {
                     pos=last_position_seconds;
                 });
             });
-            if (100.rand<20,{
+            if (100.rand<glitchProb,{
                 "glitch".postln;
                 Synth.new(\glitch, [
                         amp: db_first.dbamp,
@@ -577,7 +583,7 @@ Engine_AmenBreak1 : CroneEngine {
                     ], syns.at("main"), \addBefore);
                 do_exit=1;
             },{
-                if (100.rand<20,{
+                if (100.rand<bassProb,{
                     "bass".postln;
                     Synth.new(\bass, [
                         amp: db_first.dbamp,

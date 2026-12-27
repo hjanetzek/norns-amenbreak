@@ -13,6 +13,7 @@ Engine_AmenBreak1 : CroneEngine {
     var bufsDelay;
     var in_infinite;
     var last_position_seconds;
+    var luaAddr; // the script's matron
     // AmenBreak1 ^
 
     *new { arg context, doneCallback;
@@ -54,6 +55,10 @@ Engine_AmenBreak1 : CroneEngine {
         var piped = Pipe.new("lscpu | grep BogoMIPS | awk '{print $2}'", "r"); 
         var oversample=1;
         var oversampleDist=0;
+        // the script's matron: 10111 on a norns; norns-ease runs several norns, instance N's
+        // matron is on 10111 + 10 * N (its context knows its instance)
+        luaAddr = NetAddr("127.0.0.1", 10111 + (10 * if(context.respondsTo(\instance), { context.instance.index }, { 0 })));
+
         mips = piped.getLine.asFloat;
         piped.close;
         ["BogoMIPS: ",mips].postln;
@@ -93,9 +98,9 @@ Engine_AmenBreak1 : CroneEngine {
 
         oscs.put("position",OSCFunc({ |msg| 
             last_position_seconds = msg[3].asFloat;
-            NetAddr("127.0.0.1", 10111).sendMsg("/progress",msg[3],msg[3]); 
+            luaAddr.sendMsg("/progress",msg[3],msg[3]); 
         }, '/position'));
-        oscs.put("lfos",OSCFunc({ |msg| NetAddr("127.0.0.1", 10111).sendMsg("/lfos",msg[3],msg[4]); }, '/lfos'));
+        oscs.put("lfos",OSCFunc({ |msg| luaAddr.sendMsg("/lfos",msg[3],msg[4]); }, '/lfos'));
         
         SynthDef("rise",{|out,duration=1,min=0.1,max=1|
             Out.kr(out,EnvGen.kr(Env.new([min,max],[duration],\exponential),doneAction:2));
@@ -1007,7 +1012,7 @@ Engine_AmenBreak1 : CroneEngine {
                 ], syns.at("main"), \addBefore).onFree({
                     if (loop<1,{
                         ["[loop]",filename,"freed"].postln;
-                        NetAddr("127.0.0.1", 10111).sendMsg("/loopdone",filename,filename);
+                        luaAddr.sendMsg("/loopdone",filename,filename);
                     });
                 });
                 syns.at(filename).add(syn);

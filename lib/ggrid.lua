@@ -150,6 +150,7 @@ end
 
 function GGrid:grid_key(x,y,z)
   self:key_press(y,x,z==1)
+  if midimap~=nil then midimap.grid(y,x,z==1) end
   self:grid_redraw()
 end
 

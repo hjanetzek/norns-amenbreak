@@ -33,6 +33,8 @@ sample_=include("lib/sample")
 ggrid_=include("lib/ggrid")
 -- names for the grid's keys, for a host that shows the grid (the grid_labels mod)
 grid_labels=include("lib/grid_labels_amenbreak")
+-- the grid's actions as MIDI, out and in (lib/midimap.lua)
+midimap=include("lib/midimap")
 loop_=include("lib/loop")
 
 pos_last=0
@@ -177,6 +179,7 @@ function init()
   params_audioin()
   params_audioout()
   params_action()
+  midimap.params()
   -- params:default()
 
   -- load audio file loops
@@ -389,6 +392,7 @@ function init()
         if msg.type=="clock" then
           do return end
         end
+        midimap.event(dev.port,msg)
         -- OP-1 fix for transport
         if msg.type=='start' or msg.type=='continue' then
           toggle_clock(true)

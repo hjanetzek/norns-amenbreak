@@ -86,6 +86,9 @@ function Loop:emit(beat)
 end
 
 function Loop:play(primeonly)
+  if not self.loaded then
+    do return end -- no sample in this slot (dust/audio/amenbreak/rowN)
+  end
   if params:get("loop"..self.row.."_oneshot")==0 then
     self.primed=true
     if primeonly then
@@ -99,7 +102,9 @@ end
 function Loop:stop()
   self.playing=false
   self.primed=false
-  engine.loop_stop(self.path,params:get("loop"..self.row.."_slew"))
+  if self.loaded then
+    engine.loop_stop(self.path,params:get("loop"..self.row.."_slew"))
+  end
 end
 
 function Loop:toggle()

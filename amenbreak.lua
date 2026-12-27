@@ -31,6 +31,8 @@ include("lib/utils")
 musicutil=require("musicutil")
 sample_=include("lib/sample")
 ggrid_=include("lib/ggrid")
+-- names for the grid's keys, for a host that shows the grid (the grid_labels mod)
+grid_labels=include("lib/grid_labels_amenbreak")
 loop_=include("lib/loop")
 
 pos_last=0
@@ -80,7 +82,8 @@ bass_sequenced=-1
 UI=require 'ui'
 loaded_files=0
 Needs_Restart=false
-Engine_Exists=os.execute('test -n "$(find /home/we/.local/share/SuperCollider/Extensions/ -name ignore -prune -o -name AnalogTape_scsynth.so -print)"')
+-- AnalogTape (PortedPlugins): in the user's extensions (norns) or the system's (a package)
+Engine_Exists=os.execute('test -n "$(find /home/we/.local/share/SuperCollider/Extensions/ /usr/share/SuperCollider/Extensions/ /usr/lib/SuperCollider/plugins/ -name ignore -prune -o -name "AnalogTape*.so" -print 2>/dev/null)"')
 engine.name=Engine_Exists and 'AmenBreak1' or nil
 
 -- other stuff

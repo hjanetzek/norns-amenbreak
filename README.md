@@ -67,19 +67,19 @@ if you are using the sample player you can only sync them if they have `bpm` in 
 
 ## MIDI
 
-What you play on the grid goes out as MIDI, and the same MIDI coming in does the same (PARAMETERS > MIDI MAP: *midi in*, *midi out*, *channel*). So a sequencer can record a performance and play it back into amenbreak, and any controller can play it. Mapped by meaning, not by grid position:
+What you play on the grid goes out as MIDI, and the same MIDI coming in does the same (PARAMETERS > MIDI MAP: *midi in*, *midi out*, *channel*). So a sequencer can record a performance and play it back into amenbreak, and any controller can play it. In zynthian (norns-ease) *midi out* defaults to norns' "record" device, which zynthian records. Mapped by meaning, not by grid position, all on one channel (a sequencer track has one; notes and CCs, no program changes, since not every sequencer records those):
 
-| channel | messages | action |
-|---|---|---|
-| ch | notes 36-67 | slices 1-32 |
-| ch | notes 68-73 | patterns: step 1-3, amen, brek, drum (held: slices played meanwhile are recorded into it) |
-| ch | notes 74-82 | retrig: short (2-4 steps), mid (5-8), long (9-12), each few / some / many |
-| ch | notes 83-91 | fx: stretch, louder, pitch, delay, reverse, gate, tape stop, filter, mute |
-| ch | notes 92-95 | beat repeat 1/2, 1/3, 3/8, 2/3 |
-| ch | notes 96-99 | bass patterns 1-2, bass octave down / up |
-| ch | program change | sample (program 0 = sample 1) |
-| ch + 1 | notes | the bass, at their pitch (any note, not only the grid's) |
-| ch + 2 | notes 36-75 | the loops on / off, row by row (row 1: 36-43 ... row 5: 68-75) |
+| messages | action |
+|---|---|
+| notes 0-35 | the bass: semitones above its base note (the grid plays 0-12) |
+| notes 36-67 | slices 1-32 |
+| notes 68-73 | patterns: step 1-3, amen, brek, drum (held: slices played meanwhile are recorded into it) |
+| notes 74-82 | retrig: short (2-4 steps), mid (5-8), long (9-12), each few / some / many |
+| notes 83-91 | fx: stretch, louder, pitch, delay, reverse, gate, tape stop, filter, mute |
+| notes 92-95 | beat repeat 1/2, 1/3, 3/8, 2/3 |
+| notes 96-99 | bass patterns 1-2, bass octave down / up |
+| CC 20-59 | the loops on / off, row by row (row 1: 20-27 ... row 5: 52-59): 127 press, 0 let go |
+| CC 102 | the sample (value 0 = sample 1) |
 
 Note on presses a key, note off lets go. Only the grid sends: what comes in over MIDI is not sent out again, so playing a recording back doesn't echo. Start and stop come from the clock (MIDI start / stop, or norns' clock source), as before. All parameters can also be mapped to MIDI CCs with norns' PARAMETERS > MAP.
 

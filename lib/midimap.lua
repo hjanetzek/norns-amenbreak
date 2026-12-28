@@ -1,8 +1,10 @@
 -- MIDI for amenbreak's grid actions: what is played on the grid goes out as MIDI (to record it in
--- a sequencer), and the same MIDI coming in does the same actions (to play it back, or to play
--- amenbreak from any controller). by meaning, not by grid position:
+-- a sequencer: zynthian's "record" device by default), and the same MIDI coming in does the same
+-- actions (to play it back, or to play amenbreak from any controller). by meaning, not by grid
+-- position, all on one channel (the "channel" parameter, 1 by default): a sequencer track has one
+-- channel, and zynthian's records notes and CCs, not program changes.
 --
--- channel  (the "channel" parameter, 1 by default)
+--   notes 0-35     the bass: semitones above the base note (the grid has 0-12)
 --   notes 36-67    slices 1-32
 --   notes 68-73    patterns: step 1-3, amen, brek, drum (held: slices pressed meanwhile record)
 --   notes 74-82    retrig: rows short (2-4 steps), mid (5-8), long (9-12) x few, some, many
@@ -10,9 +12,8 @@
 --   notes 92-95    beat repeat 1/2, 1/3, 3/8, 2/3
 --   notes 96-97    bass patterns 1-2
 --   notes 98-99    bass octave down, up
---   program change sample (program 0 = sample 1)
--- channel + 1   the bass: its pitch (any note, not only the grid's 13)
--- channel + 2   notes 36-75: the loops' on/off, row by row (row 1: 36-43, ..., row 5: 68-75)
+--   CC 20-59       the loops' on/off, row by row (row 1: 20-27, ..., row 5: 52-59): 127 press, 0 let go
+--   CC 102         the sample (value 0 = sample 1)
 --
 -- note on = the key pressed, note off = let go. only the grid sends: what MIDI does is not sent
 -- again, so a sequencer playing back into amenbreak doesn't echo.
@@ -20,7 +21,8 @@
 local M = {}
 
 local SLICE, PATTERN, RETRIG, FX, REPEAT, BASS_PATTERN, OCTAVE = 36, 68, 74, 83, 92, 96, 98
-local LOOP = 36
+local BASS, BASS_TOP = 0, 35
+local LOOP_CC, SAMPLE_CC = 20, 102
 
 -- channel 1's notes <-> grid keys {row, col} (ggrid.lua's key_press)
 local to_key, to_note = {}, {}
@@ -71,12 +73,12 @@ function M.grid(row, col, on)
   if note then
     send_note(ch, note, on)
   elseif col == 1 and row <= 7 then
-    if on then out_dev:program_change(params:get("track") - 1, ch) end
+    if on then out_dev:cc(SAMPLE_CC, util.clamp(params:get("track") - 1, 0, 127), ch) end
   elseif row >= 7 and col >= 9 then
     local offset = KEYBOARD[row][col - 8]
-    if offset then send_note(ch + 1, base_note() + offset, on) end
+    if offset then send_note(ch, BASS + offset, on) end
   elseif row <= 5 and col >= 9 then
-    send_note(ch + 2, LOOP + (row - 1) * 8 + col - 9, on)
+    out_dev:cc(LOOP_CC + (row - 1) * 8 + col - 9, on and 127 or 0, ch)
   end
 end
 
@@ -94,35 +96,37 @@ local function key(row, col, on)
   g_:grid_redraw()
 end
 
-local function bass(note, on)
-  local offset = note - base_note()
+-- a bass note: semitones above the base note
+local function bass(offset, on)
   if on then
-    bass_held[note] = true
+    bass_held[offset] = true
     g_.note_on(offset)
-  elseif bass_held[note] then
-    bass_held[note] = nil
+  elseif bass_held[offset] then
+    bass_held[offset] = nil
     g_.reese_off(offset)
   end
 end
 
 -- a message from the "midi in" device
 function M.event(port, msg)
-  if g_ == nil or params:get("midimap_in") ~= port + 1 then return end
-  local ch = channel()
+  if g_ == nil or params:get("midimap_in") ~= port + 1 or msg.ch ~= channel() then return end
+  if msg.type == "cc" then
+    if msg.cc == SAMPLE_CC then
+      params:set("track", util.clamp(msg.val + 1, 1, #amen_files))
+    elseif msg.cc >= LOOP_CC and msg.cc < LOOP_CC + 40 then
+      local i = msg.cc - LOOP_CC
+      key(math.floor(i / 8) + 1, i % 8 + 9, msg.val >= 64)
+    end
+    return
+  end
   local on = msg.type == "note_on" and msg.vel > 0
   local off = msg.type == "note_off" or (msg.type == "note_on" and msg.vel == 0)
-  if msg.type == "program_change" and msg.ch == ch then
-    params:set("track", util.clamp(msg.val + 1, 1, #amen_files))
-  elseif not (on or off) then
-    return
-  elseif msg.ch == ch then
+  if not (on or off) then return end
+  if msg.note >= BASS and msg.note <= BASS_TOP then
+    bass(msg.note - BASS, on)
+  else
     local k = to_key[msg.note]
     if k then key(k[1], k[2], on) end
-  elseif msg.ch == ch + 1 then
-    bass(msg.note, on)
-  elseif msg.ch == ch + 2 then
-    local i = msg.note - LOOP
-    if i >= 0 and i < 40 then key(math.floor(i / 8) + 1, i % 8 + 9, on) end
   end
 end
 
@@ -131,13 +135,18 @@ function M.params()
   for i = 1, #midi.vports do
     table.insert(names, i .. ": " .. (midi.vports[i].name or "?"))
   end
+  -- out: zynthian's "record" device if there is one (what zynthian records), else none
+  local record = 1
+  for i = 1, #midi.vports do
+    if midi.vports[i].name == "record" then record = i + 1 end
+  end
   params:add_group("MIDI MAP", 3)
   params:add_option("midimap_in", "midi in", names, 2)
-  params:add_option("midimap_out", "midi out", names, 1)
+  params:add_option("midimap_out", "midi out", names, record)
   params:set_action("midimap_out", function(v)
     out_dev = v > 1 and midi.connect(v - 1) or nil
   end)
-  params:add_number("midimap_channel", "channel (amen; +1 bass, +2 loops)", 1, 14, 1)
+  params:add_number("midimap_channel", "channel", 1, 16, 1)
 end
 
 return M

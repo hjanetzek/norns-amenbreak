@@ -160,7 +160,9 @@ function GGrid:key_press(row,col,on)
   if on then
     self.pressed_buttons[row..","..col]={ct,0}
   else
-    hold_time=ct-self.pressed_buttons[row..","..col][1]
+    -- the grid and MIDI can press the same key: the first release ends it, a second finds nothing
+    local pressed=self.pressed_buttons[row..","..col]
+    hold_time=pressed and ct-pressed[1] or 0
     self.pressed_buttons[row..","..col]=nil
   end
 

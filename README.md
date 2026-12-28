@@ -93,13 +93,12 @@ install with
 
 ### Arch Linux (norns-ease)
 
-amenbreak also runs on a PC with [norns-ease](https://github.com/hjanetzek/norns-ease), norns' Linux port. The helpers that come with the script are built for the norns' Raspberry Pi (ARM), so install them as packages instead (from the AUR):
+amenbreak also runs on a PC with [norns-ease](https://github.com/hjanetzek/norns-ease), norns' Linux port. The helpers that come with the script are built for the norns' Raspberry Pi (ARM), so install them as packages instead (from the AUR; JSON comes with norns itself):
 
 ```
-yay -S lua53-cjson supercollider-portedplugins audiowaveform
+yay -S supercollider-portedplugins audiowaveform
 ```
 
-- `lua53-cjson`: JSON for norns' Lua 5.3 (the script's `lib/cjson.so` is ARM)
 - `supercollider-portedplugins`: AnalogTape and AnalogVintageDistortion for the engine; the script finds them in the system's SuperCollider extensions and doesn't try to install them itself
 - `audiowaveform`: draws the waveforms on the screen
 

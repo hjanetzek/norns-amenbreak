@@ -67,7 +67,7 @@ if you are using the sample player you can only sync them if they have `bpm` in 
 
 ## MIDI
 
-What you play on the grid goes out as MIDI, and the same MIDI coming in does the same (PARAMETERS > MIDI MAP: *midi in*, *midi out*, *channel*). So a sequencer can record a performance and play it back into amenbreak, and any controller can play it. In zynthian (norns-ease) *midi out* defaults to norns' "record" device, which zynthian records. Mapped by meaning, not by grid position, all on one channel (a sequencer track has one; notes and CCs, no program changes, since not every sequencer records those):
+What you play on the grid goes out as MIDI, and the same MIDI coming in does the same (PARAMETERS > MIDI MAP: *midi in*, *midi out*, *channel*). So a sequencer can record a performance and play it back into amenbreak, and any controller can play it. In zynthian (norns-ease) *midi out* defaults to "record" (norns-ease's midi.record), which zynthian records. Mapped by meaning, not by grid position, all on one channel (a sequencer track has one; notes and CCs, no program changes, since not every sequencer records those):
 
 | messages | action |
 |---|---|

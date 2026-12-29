@@ -1,5 +1,5 @@
 -- MIDI for amenbreak's grid actions: what is played on the grid goes out as MIDI (to record it in
--- a sequencer: zynthian's "record" device by default), and the same MIDI coming in does the same
+-- a sequencer: norns-ease's midi.record by default, what zynthian records), and the same MIDI coming in does the same
 -- actions (to play it back, or to play amenbreak from any controller). by meaning, not by grid
 -- position, all on one channel (the "channel" parameter, 1 by default): a sequencer track has one
 -- channel, and zynthian's records notes and CCs, not program changes.
@@ -135,16 +135,21 @@ function M.params()
   for i = 1, #midi.vports do
     table.insert(names, i .. ": " .. (midi.vports[i].name or "?"))
   end
-  -- out: zynthian's "record" device if there is one (what zynthian records), else none
-  local record = 1
-  for i = 1, #midi.vports do
-    if midi.vports[i].name == "record" then record = i + 1 end
-  end
+  -- out: norns-ease's midi.record (in zynthian: what zynthian records; no device in midi.devices),
+  -- the default where it exists; else none, or a port
+  local outs = {"none"}
+  if midi.record then table.insert(outs, "record") end
+  for i = 2, #names do table.insert(outs, names[i]) end
   params:add_group("MIDI MAP", 3)
   params:add_option("midimap_in", "midi in", names, 2)
-  params:add_option("midimap_out", "midi out", names, record)
+  params:add_option("midimap_out", "midi out", outs, midi.record and 2 or 1)
   params:set_action("midimap_out", function(v)
-    out_dev = v > 1 and midi.connect(v - 1) or nil
+    if outs[v] == "record" then
+      out_dev = midi.record
+    else
+      local port = tonumber((outs[v] or ""):match("^(%d+):"))
+      out_dev = port and midi.connect(port) or nil
+    end
   end)
   params:add_number("midimap_channel", "channel", 1, 16, 1)
 end

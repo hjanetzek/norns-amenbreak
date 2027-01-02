@@ -244,7 +244,7 @@ Engine_AmenBreak1 : CroneEngine {
         SynthDef("defAudioIn",{
             arg ch=0,lpf=20000,lpfqr=0.707,hpf=20,hpfqr=0.909,pan=0,amp=1.0;
             var snd;
-            snd=SoundIn.ar([0,1])*amp;
+            snd=In.ar([\in_l.kr(0),\in_r.kr(0)])*amp; // its norns' inputs (context.in_b), was SoundIn.ar([0,1])
             // snd=RHPF.ar(snd,hpf,hpfqr);
             // snd=RLPF.ar(snd,lpf,lpfqr);
             Out.ar(\out.kr(0),\compressible.kr(0)*snd);
@@ -452,8 +452,8 @@ Engine_AmenBreak1 : CroneEngine {
             buses.put("bus"++i,Bus.audio(s,2));
         });
         context.server.sync;
-        syns.put("main",Synth.new(\main,[\bufExpand,bufs.at("expand"),\bufCompress,bufs.at("compress"),\sine_buf,bufs.at("sine"),\tape_buf,bufs.at("tape"),\outBus,0,\sidechain_mult,8,\inBus,buses.at("busCompressible"),\inBusNSC,buses.at("busNotCompressible"),\inSC,buses.at("busCompressing"),\delay_bufs,bufsDelay,\inDelay,buses.at("busDelay")]));
-        syns.put("lfos",Synth.new("lfos"));
+        syns.put("main",Synth.new(\main,[\bufExpand,bufs.at("expand"),\bufCompress,bufs.at("compress"),\sine_buf,bufs.at("sine"),\tape_buf,bufs.at("tape"),\outBus,context.out_b.index,\sidechain_mult,8,\inBus,buses.at("busCompressible"),\inBusNSC,buses.at("busNotCompressible"),\inSC,buses.at("busCompressing"),\delay_bufs,bufsDelay,\inDelay,buses.at("busDelay")],context.xg));
+        syns.put("lfos",Synth.new("lfos",[],context.xg));
 
         syns.put("audioIn",Synth.new("defAudioIn",[
             out: buses.at("busCompressible"),
@@ -462,12 +462,14 @@ Engine_AmenBreak1 : CroneEngine {
             outdelay: buses.at("busDelay"),
             compressible: 0,
             compressing: 0,
+            in_l: context.in_b[0].index,
+            in_r: context.in_b[1].index,
         ], syns.at("main"), \addBefore));
         NodeWatcher.register(syns.at("audioIn"));
         NodeWatcher.register(syns.at("main"));
-        syns.put("filter",Synth.new("set",[\out,buses.at("filter"),\val,18000],s,\addToHead));
+        syns.put("filter",Synth.new("set",[\out,buses.at("filter"),\val,18000],context.xg,\addToHead));
         NodeWatcher.register(syns.at("filter"));
-        syns.put("filterhpf",Synth.new("set",[\out,buses.at("filterhpf"),\val,18000],s,\addToHead));
+        syns.put("filterhpf",Synth.new("set",[\out,buses.at("filterhpf"),\val,18000],context.xg,\addToHead));
         NodeWatcher.register(syns.at("filterhpf"));
         context.server.sync;
 
@@ -1057,8 +1059,8 @@ Engine_AmenBreak1 : CroneEngine {
             [buffer_name,bufs.at(buffer_name)].postln;
             if (bufs.at(buffer_name).notNil,{
                 {
-                    Out.ar(0,Pan2.ar(PlayBuf.ar(1,bufs.at(buffer_name),doneAction:2)));
-                }.play;
+                    Out.ar(\out.kr(0),Pan2.ar(PlayBuf.ar(1,bufs.at(buffer_name),doneAction:2)));
+                }.play(context.xg,args:[\out,context.out_b.index]);
             });
         });
 
